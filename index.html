@@ -2,58 +2,119 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#09140d">
-<title>Grow Garden 2</title>
-<link rel="stylesheet" href="./style.css?v=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De Nakijkstapel</title>
+<meta name="claude:search" content="Nederlands nakijkspel waarin je als docent toetsen nakijkt met een antwoordmodel, erop tekent, een normering gebruikt en cijfers invoert terwijl de tijd loopt. Docentenspel, simulator.">
+<style>
+:root{--bg:#dfe7e2;--vlak:#f6faf7;--ink:#17302a;--lijn:#a9bdb3;--groen:#1f6b52;--rood:#c4232f;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13201c;--vlak:#1d2e28;--ink:#e4efe9;--lijn:#3d574d;--groen:#4fbf95;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#13201c;--vlak:#1d2e28;--ink:#e4efe9;--lijn:#3d574d;--groen:#4fbf95;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.naast{display:flex;gap:10px;align-items:flex-start}.naast>.scroll{flex:0 1 600px;min-width:0}
+aside{flex:1 1 260px;position:sticky;top:var(--top,150px);max-height:calc(100vh - var(--top,150px) - 10px);overflow:auto;background:var(--vlak);border:1px solid var(--lijn);padding:8px;box-sizing:border-box}
+aside div{padding:3px 0;border-bottom:1px solid var(--lijn)}
+@media(max-width:800px){.naast{display:block}aside{position:fixed;top:auto;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);max-height:30vh;z-index:6}.naast>.scroll{padding-bottom:32vh}}
+main{max-width:1100px;margin:auto;padding:12px}
+h1,h2{font-family:Georgia,serif;margin:.4em 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--vlak);border:1px solid var(--lijn);border-radius:6px;padding:7px 11px}
+button{cursor:pointer}button.aan{background:var(--groen);color:var(--bg)}
+.rij{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.balk{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:4px 0;border-bottom:2px solid var(--lijn)}
+.klok{font:700 22px ui-monospace,monospace;margin-left:auto}
+.scroll{overflow:auto}
+.blad{position:relative;width:600px;margin:auto;background:#fff;color:#111;padding:24px 28px;box-sizing:border-box;box-shadow:0 3px 14px #0004}
+.vraag{border-bottom:1px solid #ccc;padding:8px 70px 14px 0;min-height:48px}
+.hand{font:20px "Comic Sans MS","Segoe Print",cursive;color:#1a3a9c}
+canvas{position:absolute;left:0;top:0;touch-action:none}
+table{border-collapse:collapse;width:100%;background:var(--vlak)}
+td,th{border:1px solid var(--lijn);padding:5px 8px;text-align:left}
+.norm{columns:4 120px;background:var(--vlak);padding:10px;font-variant-numeric:tabular-nums}
+.fout{border-color:var(--rood);border-width:2px}
+input.cijfer{width:70px}
+</style>
 </head>
-<body>
-<div id="game">
-  <canvas id="world" aria-label="Grow Garden 2 game"></canvas>
-
-  <header class="hud">
-    <div class="brand">
-      <div class="brand-icon">🌱</div>
-      <div><b>Grow Garden 2</b><small id="mode">LOCAL SAVE</small></div>
-    </div>
-    <div class="wallet">
-      <div>🪙 <b id="coins">100</b></div>
-      <div>💎 <b id="gems">0</b></div>
-      <div>⭐ <b id="level">1</b></div>
-      <div id="petbar" class="petbar"></div>
-    </div>
-    <div class="topbtns">
-      <button id="ach" class="top-btn" title="Prestaties">🏆</button>
-      <button id="rebirth" class="top-btn" title="Herboren worden">🌳</button>
-      <button id="help" class="top-btn" title="Besturing">?</button>
-    </div>
-  </header>
-
-  <aside class="quests" id="quests"></aside>
-
-  <div class="daynight" id="daynight">☀️</div>
-
-  <div class="crosshair">+</div>
-  <div id="hint" class="hint" hidden>Druk E om te interacten</div>
-
-  <div class="bottom">
-    <button class="tool-btn" id="water-toggle" title="Gieter">💧</button>
-    <div id="seedbar" class="seedbar"></div>
-    <button class="bottom-btn" id="shop">SHOP</button>
-    <button class="bottom-btn" id="pets">PETS</button>
-    <button class="bottom-btn sell" id="sell">RUGZAK</button>
-  </div>
-
-  <div id="toast"></div>
-  <div id="modal"></div>
-
-  <div id="mobile" hidden>
-    <div id="joystick"><div id="stick"></div></div>
-    <button id="mobile-jump">↑</button>
-    <button id="mobile-use">E</button>
-  </div>
-</div>
-
-<script src="./scripts/main.js?v=1"></script>
+<body><main id="app"></main>
+<script>
+const R=n=>Math.floor(Math.random()*n), kies=a=>a[R(a.length)], mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const paren=s=>s.split(',').map(x=>x.split('='));
+const EN=paren("huis=house,boom=tree,fiets=bicycle,school=school,vriend=friend,boek=book,raam=window,keuken=kitchen,weer=weather,vakantie=holiday,ziekenhuis=hospital,bibliotheek=library,vliegtuig=airplane,eiland=island,berg=mountain,rivier=river,vlinder=butterfly,eekhoorn=squirrel,paraplu=umbrella,sleutel=key,kussen=pillow,deken=blanket,spiegel=mirror,trap=stairs,dak=roof,buurman=neighbour,dochter=daughter,zoon=son,ontbijt=breakfast,avondeten=dinner,groente=vegetables,aardbei=strawberry,gisteren=yesterday,morgen=tomorrow,altijd=always,nooit=never,soms=sometimes,mooi=beautiful,moeilijk=difficult,gevaarlijk=dangerous,beroemd=famous,eerlijk=honest,verlegen=shy,trots=proud,kiezen=choose,vergeten=forget,begrijpen=understand,lenen=borrow,beloven=promise,verdwijnen=disappear");
+const AK=paren("Frankrijk=Parijs,Duitsland=Berlijn,België=Brussel,Spanje=Madrid,Portugal=Lissabon,Italië=Rome,Griekenland=Athene,Oostenrijk=Wenen,Zwitserland=Bern,Polen=Warschau,Tsjechië=Praag,Hongarije=Boedapest,Roemenië=Boekarest,Bulgarije=Sofia,Kroatië=Zagreb,Servië=Belgrado,Slovenië=Ljubljana,Slowakije=Bratislava,Denemarken=Kopenhagen,Noorwegen=Oslo,Zweden=Stockholm,Finland=Helsinki,IJsland=Reykjavik,Ierland=Dublin,Estland=Tallinn,Letland=Riga,Litouwen=Vilnius,Oekraïne=Kyiv,Turkije=Ankara,Marokko=Rabat,Egypte=Caïro,Kenia=Nairobi,Ghana=Accra,Peru=Lima,Chili=Santiago,Argentinië=Buenos Aires,Colombia=Bogota,Cuba=Havana,Canada=Ottawa,Mexico=Mexico-Stad,Japan=Tokio,China=Peking,Zuid-Korea=Seoul,Thailand=Bangkok,Vietnam=Hanoi,India=New Delhi,Iran=Teheran,Irak=Bagdad,Australië=Canberra,Indonesië=Jakarta");
+function wiskunde(){const a=3+R(12),b=3+R(12),c=2+R(30);return kies([
+()=>[`Bereken: ${a} × ${b} + ${c}`,a*b+c],()=>[`Los op: ${a}x + ${c} = ${a*b+c}. x = ?`,b],
+()=>[`Bereken: (${c} + ${a}) × ${b}`,(c+a)*b],()=>[`Oppervlakte van een rechthoek van ${a} bij ${b+c} cm (in cm²)`,a*(b+c)],
+()=>[`Hoeveel is ${a*5}% van ${b*100}?`,a*5*b],()=>[`Bereken: ${a}² − ${c}`,a*a-c]])()}
+const NE=paren("abstract=niet tastbaar,concreet=tastbaar,ambitie=eerzucht,arrogant=verwaand,bescheiden=nederig,cruciaal=beslissend,diversiteit=verscheidenheid,elimineren=uitschakelen,fictief=verzonnen,frequent=vaak,gedetailleerd=uitvoerig,hypothese=veronderstelling,implicatie=gevolg,initiatief=eerste stap,nuance=klein verschil,obstakel=hindernis,optimaal=best mogelijk,prioriteit=voorrang,relevant=van belang,scepsis=twijfel,spontaan=uit zichzelf,tolerant=verdraagzaam,urgent=dringend,vitaal=levenskrachtig,consensus=overeenstemming");
+const FR=paren("huis=la maison,hond=le chien,kat=le chat,boek=le livre,school=l'école,vriend=l'ami,water=l'eau,brood=le pain,appel=la pomme,auto=la voiture,stad=la ville,straat=la rue,raam=la fenêtre,deur=la porte,tafel=la table,stoel=la chaise,zon=le soleil,maan=la lune,zee=la mer,boom=l'arbre,bloem=la fleur,vogel=l'oiseau,melk=le lait,kaas=le fromage,sleutel=la clé");
+const DU=paren("huis=das Haus,hond=der Hund,kat=die Katze,boek=das Buch,school=die Schule,vriend=der Freund,water=das Wasser,brood=das Brot,appel=der Apfel,auto=das Auto,stad=die Stadt,straat=die Straße,raam=das Fenster,deur=die Tür,tafel=der Tisch,stoel=der Stuhl,zon=die Sonne,maan=der Mond,zee=das Meer,boom=der Baum,bloem=die Blume,vogel=der Vogel,melk=die Milch,kaas=der Käse,sleutel=der Schlüssel");
+const GR=paren("mens=ἄνθρωπος,broer=ἀδελφός,huis=οἰκία,woord=λόγος,werk=ἔργον,god=θεός,paard=ἵππος,zee=θάλαττα,zon=ἥλιος,boom=δένδρον,kind=παιδίον,slaaf=δοῦλος,vriend=φίλος,oorlog=πόλεμος,vrede=εἰρήνη,wijsheid=σοφία,dag=ἡμέρα,land=χώρα,rivier=ποταμός,leven=βίος,dood=θάνατος,boek=βιβλίον,wijn=οἶνος,geschenk=δῶρον,ziel=ψυχή");
+const LA=paren("meisje=puella,jongen=puer,slaaf=servus,heer=dominus,water=aqua,oorlog=bellum,vrede=pax,koning=rex,soldaat=miles,stad=urbs,weg=via,huis=villa,paard=equus,hond=canis,zee=mare,hemel=caelum,aarde=terra,liefde=amor,vader=pater,moeder=mater,broer=frater,zuster=soror,naam=nomen,lichaam=corpus,tijd=tempus");
+const GS=paren("Val van het West-Romeinse Rijk=476,Kroning van Karel de Grote=800,Slag bij Hastings=1066,Eerste kruistocht begint=1096,Guldensporenslag=1302,Val van Constantinopel=1453,Columbus bereikt Amerika=1492,Luther publiceert zijn stellingen=1517,Beeldenstorm=1566,Moord op Willem van Oranje=1584,Oprichting van de VOC=1602,Vrede van Münster=1648,Rampjaar=1672,Amerikaanse onafhankelijkheidsverklaring=1776,Bestorming van de Bastille=1789,Slag bij Waterloo=1815,Belgische Opstand=1830,Grondwet van Thorbecke=1848,Begin Eerste Wereldoorlog=1914,Russische Revolutie=1917,Beurskrach in New York=1929,Duitse inval in Nederland=1940,Watersnoodramp=1953,Bouw van de Berlijnse Muur=1961,Val van de Berlijnse Muur=1989");
+const NA=paren("kracht=newton,energie=joule,vermogen=watt,spanning=volt,stroomsterkte=ampère,weerstand=ohm,frequentie=hertz,druk=pascal,lading=coulomb,massa=kilogram,lengte=meter,tijd=seconde,absolute temperatuur=kelvin,volume=kubieke meter,dichtheid=kilogram per kubieke meter,snelheid=meter per seconde,versnelling=meter per seconde kwadraat,lichtsterkte=candela,stofhoeveelheid=mol,capaciteit=farad,magnetische fluxdichtheid=tesla,magnetische flux=weber,geabsorbeerde dosis=gray,radioactiviteit=becquerel,lenssterkte=dioptrie");
+const BI=paren("regelt de processen in de cel=celkern,maakt energie vrij in de cel=mitochondrium,doet aan fotosynthese=bladgroenkorrel,maakt eiwitten=ribosoom,pompt het bloed rond=hart,filtert afvalstoffen uit het bloed=nieren,neemt zuurstof op uit de lucht=longen,maakt gal=lever,maakt insuline=alvleesklier,slaat gal op=galblaas,vervoert zuurstof in het bloed=rode bloedcel,bestrijdt ziekteverwekkers=witte bloedcel,helpt bij bloedstolling=bloedplaatje,voert bloed van het hart af=slagader,voert bloed naar het hart=ader,neemt voedingsstoffen op=dunne darm,onttrekt water aan voedselresten=dikke darm,kneedt voedsel met zuur=maag,vervoert voedsel naar de maag=slokdarm,geeft signalen door=zenuwcel,regelt het evenwicht en de coördinatie=kleine hersenen,laat licht het oog binnen=pupil,bevat de lichtgevoelige zintuigcellen=netvlies,verbindt spier met bot=pees,verbindt bot met bot=gewrichtsband");
+const talen=(p,t)=>[p,a=>`Vertaal in het ${t}: ${a}`,b=>`Vertaal in het Nederlands: ${b}`];
+const VAKKEN={Engels:talen(EN,'Engels'),Nederlands:[NE,a=>`Wat betekent ‘${a}’?`,b=>`Welk moeilijk woord betekent ‘${b}’?`],Wiskunde:null,Aardrijkskunde:[AK,a=>`Wat is de hoofdstad van ${a}?`,b=>`Van welk land is ${b} de hoofdstad?`],Geschiedenis:[GS,a=>`In welk jaar: ${a}?`,b=>`Welke gebeurtenis hoort bij ${b}?`],Frans:talen(FR,'Frans'),Duits:talen(DU,'Duits'),Grieks:talen(GR,'Grieks'),Latijn:talen(LA,'Latijn'),Natuurkunde:[NA,a=>`Wat is de SI-eenheid van ${a}?`,b=>`Welke grootheid meet je in ${b}?`],Biologie:[BI,a=>`Welk onderdeel ${a}?`,b=>`Wat is de functie van: ${b}?`]};
+const NAMEN="Sem,Noor,Daan,Emma,Lucas,Julia,Milan,Sara,Levi,Mila,Finn,Tess,Bram,Zoë,Jesse,Lotte,Adam,Yara,Thijs,Evi,Mees,Fenna,Sami,Liv,Ruben,Nina,Omar,Saar,Gijs,Roos".split(',');
+function maakKlas(vak,naam){
+ const punten=40+2*R(31), n=punten/2, bank=VAKKEN[vak];
+ const vragen=bank?mix(bank[0].flatMap(([a,b])=>[{q:bank[1](a),a:b,pool:bank[0].map(p=>p[1])},{q:bank[2](b),a,pool:bank[0].map(p=>p[0])}])).slice(0,n):Array.from({length:n},()=>{const[q,a]=wiskunde();return{q,a:String(a)}});
+ const leerlingen=mix(NAMEN).slice(0,15+R(11)).sort().map(naam=>{const niveau=.25+Math.random()*.72;
+  return{naam,streken:[],invoer:'',teller:0,antw:vragen.map(v=>{
+   if(Math.random()<niveau)return Math.random()<.12?{t:`<s>${bank?kies(v.pool):+v.a+2}</s> ${v.a}`,p:1.5}:{t:v.a,p:2};
+   if(Math.random()<.35){if(!bank)return{t:`${+v.a+kies([-1,1,10])} (aanpak goed, rekenfoutje)`,p:1};
+    const i=1+R(v.a.length-2);const t=v.a.slice(0,i)+v.a.slice(i+1);if(t!==v.a)return{t,p:1}}
+   if(Math.random()<.2)return{t:'',p:0};
+   let t;do t=bank?kies(v.pool):String(+v.a+kies([-12,-7,-3,4,6,9,15]));while(t===v.a);return{t,p:0}})}});
+ return{vak,naam,punten,vragen,leerlingen,N:kies([.5,.8,1,1.2,1.5]),ms:0,klaar:false}}
+const cijfer=(k,s)=>Math.min(10,Math.max(1,Math.round((9*s/k.punten+k.N)*10)/10));
+const score=l=>l.antw.reduce((s,a)=>s+a.p,0);
+const tijd=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const nl=c=>c.toFixed(1).replace('.',',');
+let vak=null,klassen=[],K=null,tab='toets',nr=0,gereed='pen',vorig=Date.now();
+const app=document.getElementById('app');
+setInterval(()=>{const nu=Date.now();if(K&&!K.klaar){K.ms+=nu-vorig;const e=document.getElementById('klok');if(e)e.textContent=tijd(K.ms)}vorig=nu},250);
+function el(html){app.innerHTML=html}
+function klik(sel,f){app.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.dataset.v,b))}
+function start(){K=null;
+ if(!vak){el(`<h1>De Nakijkstapel</h1><p>Kies je vak. Daarna kijk je per klas de toetsen na terwijl de klok loopt.</p><div class="rij">${Object.keys(VAKKEN).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`);
+  klik('[data-v]',v=>{vak=v;klassen=['2A','3B','4C'].map(n=>maakKlas(v,n));start()});return}
+ el(`<h1>${vak}</h1><table><tr><th>Klas</th><th>Leerlingen</th><th>Punten</th><th>Tijd</th><th></th></tr>${klassen.map((k,i)=>`<tr><td>${k.naam}</td><td>${k.leerlingen.length}</td><td>${k.punten}</td><td>${k.ms?tijd(k.ms):'–'}${k.klaar?' ✔':''}</td><td><button data-v="${i}">${k.klaar?'Bekijken':k.ms?'Verder nakijken':'Start nakijken'}</button></td></tr>`).join('')}</table><div class="rij"><button id="ander">Ander vak (wist deze klassen)</button></div>`);
+ klik('[data-v]',i=>{K=klassen[i];nr=0;tab='toets';vorig=Date.now();toon()});
+ app.querySelector('#ander').onclick=()=>{vak=null;start()}}
+function toon(){
+ const l=K.leerlingen[nr];
+ const tabs=[['toets','Toetsen'],['model','Antwoordmodel'],['norm','Normering'],['som','SomVandaag']];
+ let h=`<div class="balk"><div class="rij"><button id="terug">Klassen</button><b>${K.vak} ${K.naam}</b><span class="klok" id="klok">${tijd(K.ms)}</span></div><div class="rij">${tabs.map(([v,t])=>`<button data-tab data-v="${v}" class="${tab==v?'aan':''}">${t}</button>`).join('')}</div>`;
+ if(tab=='toets')h+=`<div class="rij"><button id="vorige">‹</button><select id="wie">${K.leerlingen.map((x,i)=>`<option value="${i}" ${i==nr?'selected':''}>${i+1}/${K.leerlingen.length} ${x.naam}</option>`).join('')}</select><button id="volgende">›</button>${[['pen','Rode pen'],['vink','✔'],['half','½'],['kruis','✘'],['gum','Gum'],['schuif','Scrollen']].map(([v,t])=>`<button data-g data-v="${v}" class="${gereed==v?'aan':''}">${t}</button>`).join('')}<button id="undo">Ongedaan</button></div><div class="rij">Telhulp: <b id="tel">${l.teller}</b> / ${K.punten}<button data-p data-v="1">+1</button><button data-p data-v="2">+2</button><button data-p data-v="-1">−1</button><button data-p data-v="0.5">+½</button><button data-p data-v="-0.5">−½</button></div>`;
+ h+='</div>';
+ if(tab=='toets')h+=`<div class="naast"><div class="scroll"><div class="blad" id="blad"><h2>${K.vak}toets, klas ${K.naam}</h2><p>Naam: <span class="hand">${l.naam}</span></p>${K.vragen.map((v,i)=>`<div class="vraag"><b>${i+1}.</b> ${v.q} <small>(2p)</small><div class="hand">${l.antw[i].t||'&nbsp;'}</div></div>`).join('')}<canvas id="c"></canvas></div></div><aside><b>Antwoordmodel</b><div>Goed 2p, goed maar met doorhaling 1½p, ${K.vak=='Wiskunde'?'rekenfoutje':'letter vergeten'} 1p, fout of leeg 0p</div>${K.vragen.map((v,i)=>`<div>${i+1}. <b>${v.a}</b></div>`).join('')}</aside></div>`;
+ if(tab=='model')h+=`<h2>Antwoordmodel</h2><p>Goed = 2 punten. Goed maar met een doorhaling = 1½ punt. ${K.vak=='Wiskunde'?'Goede aanpak met rekenfoutje':'Eén letter vergeten'} = 1 punt. Fout of leeg = 0.</p><table>${K.vragen.map((v,i)=>`<tr><td>${i+1}</td><td>${v.q}</td><td><b>${v.a}</b></td></tr>`).join('')}</table>`;
+ if(tab=='norm')h+=`<h2>Normeringsblad</h2><p>Cijfer = 9 × score / ${K.punten} + ${nl(K.N)} (minimaal 1,0 en maximaal 10,0)</p><div class="norm">${Array.from({length:2*K.punten+1},(_,i)=>`<div>${String(i/2).replace('.',',')} p → <b>${nl(cijfer(K,i/2))}</b></div>`).join('')}</div>`;
+ if(tab=='som')h+=`<h2>Cijfers invoeren</h2>${K.klaar?`<p><b>Klaar! Alle cijfers staan erin. Je tijd: ${tijd(K.ms)}.</b></p>`:'<p>Jouw nakijkwerk telt. De klok stopt als bij elke leerling een cijfer staat.</p>'}<table><tr><th>Leerling</th><th>Cijfer</th></tr>${K.leerlingen.map((x,i)=>`<tr><td>${x.naam}</td><td><input class="cijfer ${x.fout?'fout':''}" data-i="${i}" inputmode="decimal" value="${x.invoer}" aria-label="Cijfer ${x.naam}" ${K.klaar?'disabled':''}>${x.fout?' vul een cijfer van 1 tot en met 10 in':''}</td></tr>`).join('')}</table><div class="rij">${K.klaar?'':'<button id="opslaan" class="aan">Cijfers opslaan</button>'}</div>`;
+ el(h);
+ app.querySelector('#terug').onclick=start;
+ klik('[data-tab]',v=>{tab=v;toon()});
+ app.querySelectorAll('input.cijfer').forEach(i=>i.oninput=()=>K.leerlingen[i.dataset.i].invoer=i.value.replace(/[^0-9.,]/g,''));
+ const o=app.querySelector('#opslaan');if(o)o.onclick=()=>{K.leerlingen.forEach(x=>{const g=+x.invoer.replace(',','.');x.fout=x.invoer!==''&&!(g>=1&&g<=10)});
+  K.klaar=K.leerlingen.every(x=>x.invoer!==''&&!x.fout);toon()};
+ if(tab!='toets')return;
+ app.style.setProperty('--top',app.querySelector('.balk').offsetHeight+6+'px');
+ const ga=i=>{nr=(i+K.leerlingen.length)%K.leerlingen.length;toon();scrollTo(0,0)};
+ app.querySelector('#vorige').onclick=()=>ga(nr-1);app.querySelector('#volgende').onclick=()=>ga(nr+1);
+ app.querySelector('#wie').onchange=e=>ga(+e.target.value);
+ klik('[data-p]',v=>{l.teller=Math.max(0,l.teller+ +v);app.querySelector('#tel').textContent=l.teller});
+ const blad=app.querySelector('#blad'),c=app.querySelector('#c'),x=c.getContext('2d');
+ c.width=blad.clientWidth;c.height=blad.clientHeight;
+ const teken=()=>{x.clearRect(0,0,c.width,c.height);for(const s of l.streken){x.globalCompositeOperation=s.g=='gum'?'destination-out':'source-over';x.strokeStyle=x.fillStyle='#d01825';x.lineWidth=s.g=='gum'?22:2.5;x.lineCap=x.lineJoin='round';const[a,b]=s.p[0];
+  if(s.g=='pen'||s.g=='gum'){x.beginPath();x.moveTo(a,b);s.p.forEach(q=>x.lineTo(q[0]+.1,q[1]));x.stroke()}else{x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText({vink:'✔',half:'½',kruis:'✘'}[s.g],a,b)}}};
+ const stand=()=>c.style.pointerEvents=gereed=='schuif'?'none':'auto';
+ klik('[data-g]',(v,b)=>{gereed=v;app.querySelectorAll('[data-g]').forEach(k=>k.classList.toggle('aan',k===b));stand()});
+ let s=null;const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ c.onpointerdown=e=>{s={g:gereed,p:[pos(e)]};l.streken.push(s);c.setPointerCapture(e.pointerId);teken()};
+ c.onpointermove=e=>{if(s&&(s.g=='pen'||s.g=='gum')){s.p.push(pos(e));teken()}};
+ c.onpointerup=c.onpointercancel=()=>s=null;
+ app.querySelector('#undo').onclick=()=>{l.streken.pop();teken()};
+ stand();teken()}
+start();
+</script>
 </body>
 </html>
