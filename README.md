@@ -13,3 +13,4 @@ Open `index.html` in je browser.
 - Elke klas krijgt een toets van 20 tot 80 punten (2 punten per vraag). De meeste toetsen zijn 40 punten of meer, ongeveer een derde 60 of meer.
 - Soort toets verschilt per klas: alleen meerkeuze, alleen open vragen (woorden), of beide.
 - Scoreregels zijn gelijk gebleven: goed 2p, goed met doorhaling 1½p, letter vergeten/rekenfoutje 1p (alleen open vragen), fout of leeg 0p. Normering blijft 9 × score / punten + 1,0.
+- Het klasgemiddelde van de ingevoerde cijfers staat onderaan het tabblad SomVandaag en in de klassenlijst. Het wordt automatisch bijgewerkt terwijl je cijfers typt.

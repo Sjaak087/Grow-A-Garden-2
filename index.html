@@ -117,6 +117,9 @@ const cijfer=(k,s)=>Math.min(10,Math.max(1,Math.round((9*s/k.punten+k.N)*10)/10)
 const score=l=>l.antw.reduce((s,a)=>s+a.p,0);
 const tijd=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const nl=c=>c.toFixed(1).replace('.',',');
+// klasgemiddelde van de ingevoerde cijfers (alleen geldige cijfers van 1 t/m 10), wordt automatisch bijgewerkt
+const gemTekst=k=>{const g=k.leerlingen.map(x=>+x.invoer.replace(',','.')).filter((v,i)=>k.leerlingen[i].invoer!==''&&v>=1&&v<=10);
+ return g.length?`${nl(g.reduce((s,v)=>s+v,0)/g.length)} (${g.length}/${k.leerlingen.length} ingevoerd)`:'–'};
 let vak=null,klassen=[],K=null,tab='toets',nr=0,gereed='pen',vorig=Date.now();
 const app=document.getElementById('app');
 setInterval(()=>{const nu=Date.now();if(K&&!K.klaar){K.ms+=nu-vorig;const e=document.getElementById('klok');if(e)e.textContent=tijd(K.ms)}vorig=nu},250);
@@ -125,7 +128,7 @@ function klik(sel,f){app.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.data
 function start(){K=null;
  if(!vak){el(`<h1>De Nakijkstapel</h1><p>Kies je vak. Daarna kijk je per klas de toetsen na terwijl de klok loopt.</p><div class="rij">${Object.keys(VAKKEN).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`);
   klik('[data-v]',v=>{vak=v;klassen=klasNamen(10+R(5)).map(n=>maakKlas(v,n));start()});return}
- el(`<h1>${vak}</h1><table><tr><th>Klas</th><th>Leerlingen</th><th>Punten</th><th>Soort toets</th><th>Tijd</th><th></th></tr>${klassen.map((k,i)=>`<tr><td>${k.naam}</td><td>${k.leerlingen.length}</td><td>${k.punten}</td><td>${SOORT[k.soort]}</td><td>${k.ms?tijd(k.ms):'–'}${k.klaar?' ✔':''}</td><td><button data-v="${i}">${k.klaar?'Bekijken':k.ms?'Verder nakijken':'Start nakijken'}</button></td></tr>`).join('')}</table><div class="rij"><button id="ander">Ander vak (wist deze klassen)</button></div>`);
+ el(`<h1>${vak}</h1><table><tr><th>Klas</th><th>Leerlingen</th><th>Punten</th><th>Soort toets</th><th>Gemiddelde</th><th>Tijd</th><th></th></tr>${klassen.map((k,i)=>`<tr><td>${k.naam}</td><td>${k.leerlingen.length}</td><td>${k.punten}</td><td>${SOORT[k.soort]}</td><td>${gemTekst(k).split(' (')[0]}</td><td>${k.ms?tijd(k.ms):'–'}${k.klaar?' ✔':''}</td><td><button data-v="${i}">${k.klaar?'Bekijken':k.ms?'Verder nakijken':'Start nakijken'}</button></td></tr>`).join('')}</table><div class="rij"><button id="ander">Ander vak (wist deze klassen)</button></div>`);
  klik('[data-v]',i=>{K=klassen[i];nr=0;tab='toets';vorig=Date.now();toon()});
  app.querySelector('#ander').onclick=()=>{vak=null;start()}}
 function toon(){
@@ -137,11 +140,11 @@ function toon(){
  if(tab=='toets')h+=`<div class="naast"><div class="scroll"><div class="blad" id="blad"><h2>${K.vak}toets hoofdstuk ${K.hfd}, klas ${K.naam} <small>(${SOORT[K.soort].toLowerCase()}, ${K.punten} punten)</small></h2><p>Naam: <span class="hand">${l.naam}</span></p>${vraagHtml(K)}<canvas id="c"></canvas></div></div><aside><b>Antwoordmodel</b><div>${regel(K)}</div>${K.vragen.map((v,i)=>`<div>${i+1}. <b>${modelA(v)}</b></div>`).join('')}</aside></div>`;
  if(tab=='model')h+=`<h2>Antwoordmodel</h2><p>Soort toets: ${SOORT[K.soort].toLowerCase()}, ${K.punten} punten.</p><p>${regel(K)}.</p><table>${K.vragen.map((v,i)=>`<tr><td>${i+1}</td><td>${v.q}${v.mc?' <small>(meerkeuze)</small>':''}</td><td><b>${modelA(v)}</b></td></tr>`).join('')}</table>`;
  if(tab=='norm')h+=`<h2>Normeringsblad</h2><p><b>N-term: 1,0</b> (vast voor alle toetsen)</p><p>Cijfer = 9 × score / ${K.punten} + ${nl(K.N)} (minimaal 1,0 en maximaal 10,0)</p><div class="norm">${Array.from({length:2*K.punten+1},(_,i)=>`<div>${String(i/2).replace('.',',')} p → <b>${nl(cijfer(K,i/2))}</b></div>`).join('')}</div>`;
- if(tab=='som')h+=`<h2>Cijfers invoeren</h2>${K.klaar?`<p><b>Klaar! Alle cijfers staan erin. Je tijd: ${tijd(K.ms)}.</b></p>`:'<p>Jouw nakijkwerk telt. De klok stopt als bij elke leerling een cijfer staat.</p>'}<table><tr><th>Leerling</th><th>Cijfer</th></tr>${K.leerlingen.map((x,i)=>`<tr><td>${x.naam}</td><td><input class="cijfer ${x.fout?'fout':''}" data-i="${i}" inputmode="decimal" value="${x.invoer}" aria-label="Cijfer ${x.naam}" ${K.klaar?'disabled':''}>${x.fout?' vul een cijfer van 1 tot en met 10 in':''}</td></tr>`).join('')}</table><div class="rij">${K.klaar?'':'<button id="opslaan" class="aan">Cijfers opslaan</button>'}</div>`;
+ if(tab=='som')h+=`<h2>Cijfers invoeren</h2>${K.klaar?`<p><b>Klaar! Alle cijfers staan erin. Je tijd: ${tijd(K.ms)}.</b></p>`:'<p>Jouw nakijkwerk telt. De klok stopt als bij elke leerling een cijfer staat.</p>'}<table><tr><th>Leerling</th><th>Cijfer</th></tr>${K.leerlingen.map((x,i)=>`<tr><td>${x.naam}</td><td><input class="cijfer ${x.fout?'fout':''}" data-i="${i}" inputmode="decimal" value="${x.invoer}" aria-label="Cijfer ${x.naam}" ${K.klaar?'disabled':''}>${x.fout?' vul een cijfer van 1 tot en met 10 in':''}</td></tr>`).join('')}<tr><th>Klasgemiddelde</th><th id="gem">${gemTekst(K)}</th></tr></table><div class="rij">${K.klaar?'':'<button id="opslaan" class="aan">Cijfers opslaan</button>'}</div>`;
  el(h);
  app.querySelector('#terug').onclick=start;
  klik('[data-tab]',v=>{tab=v;toon()});
- app.querySelectorAll('input.cijfer').forEach(i=>i.oninput=()=>K.leerlingen[i.dataset.i].invoer=i.value.replace(/[^0-9.,]/g,''));
+ app.querySelectorAll('input.cijfer').forEach(i=>i.oninput=()=>{K.leerlingen[i.dataset.i].invoer=i.value.replace(/[^0-9.,]/g,'');const e=document.getElementById('gem');if(e)e.textContent=gemTekst(K)});
  const o=app.querySelector('#opslaan');if(o)o.onclick=()=>{K.leerlingen.forEach(x=>{const g=+x.invoer.replace(',','.');x.fout=x.invoer!==''&&!(g>=1&&g<=10)});
   K.klaar=K.leerlingen.every(x=>x.invoer!==''&&!x.fout);toon()};
  if(tab!='toets')return;
