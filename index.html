@@ -99,7 +99,11 @@ function maakKlas(vak,naam,klein){
  const mcN=soort=='mk'?vragen.length:soort=='open'?0:Math.max(1,Math.min(vragen.length-1,Math.round(vragen.length*(.3+.4*Math.random()))));
  vragen.forEach((v,i)=>{if(i<mcN){v.mc=true;const d=bank?mix(v.pool.filter(x=>x!==v.a)).slice(0,3):numAfl(v.a);v.opt=mix([v.a,...d]);v.l=LET[v.opt.indexOf(v.a)]}});
  const punten=vragen.length*2;
- const leerlingen=mix(NAMEN).slice(0,8+R(7)).sort().map(naam=>{const niveau=.25+Math.random()*.72;
+ const leerlingen=maakLeerlingen(vak,vragen);
+ return{vak,naam,soort,punten,vragen,leerlingen,N:1,hfd:1+R(9),ms:0,klaar:false}}
+// nieuwe leerlingen (andere namen, aantal en antwoorden) voor dezelfde toets
+function maakLeerlingen(vak,vragen){const bank=VAKKEN[vak];
+ return mix(NAMEN).slice(0,8+R(7)).sort().map(naam=>{const niveau=.25+Math.random()*.72;
   return{naam,streken:[],invoer:'',teller:0,antw:vragen.map(v=>{
    if(v.mc){const anders=LET.filter(x=>x!==v.l);
     if(Math.random()<niveau)return Math.random()<.12?{t:`<s>${kies(anders)}</s> ${v.l}`,p:1.5}:{t:v.l,p:2};
@@ -108,8 +112,7 @@ function maakKlas(vak,naam,klein){
    if(Math.random()<.35){if(!bank)return{t:`${+v.a+kies([-1,1,10])} (aanpak goed, rekenfoutje)`,p:1};
     if(v.a.length>2){const i=1+R(v.a.length-2);const t=v.a.slice(0,i)+v.a.slice(i+1);if(t!==v.a)return{t,p:1}}}
    if(Math.random()<.2)return{t:'',p:0};
-   let t;do t=bank?kies(v.pool):String(+v.a+kies([-12,-7,-3,4,6,9,15]));while(t===v.a);return{t,p:0}})}});
- return{vak,naam,soort,punten,vragen,leerlingen,N:1,hfd:1+R(9),ms:0,klaar:false}}
+   let t;do t=bank?kies(v.pool):String(+v.a+kies([-12,-7,-3,4,6,9,15]));while(t===v.a);return{t,p:0}})}})}
 const SOORT={mk:'Meerkeuze',open:'Open vragen',beide:'Meerkeuze + open'};
 const modelA=v=>v.mc?`${v.l}. ${v.a}`:v.a;
 const regel=K=>`Goed 2p, goed maar met doorhaling 1½p, ${K.soort=='mk'?'':K.vak=='Wiskunde'?'rekenfoutje 1p (alleen open vragen), ':'letter vergeten 1p (alleen open vragen), '}fout of leeg 0p`;
@@ -130,8 +133,9 @@ function klik(sel,f){app.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(b.data
 function start(){K=null;
  if(!vak){el(`<h1>De Nakijkstapel</h1><p>Kies je vak. Daarna kijk je per klas de toetsen na terwijl de klok loopt.</p><div class="rij">${Object.keys(VAKKEN).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`);
   klik('[data-v]',v=>{vak=v;const extra=TALEN.includes(v)?15+R(11):0,gewoon=10+R(5),vlag=mix([...Array(gewoon).fill(false),...Array(extra).fill(true)]);klassen=klasNamen(gewoon+extra).map((n,i)=>maakKlas(v,n,vlag[i]));start()});return}
- el(`<h1>${vak}</h1><table><tr><th>Klas</th><th>Leerlingen</th><th>Punten</th><th>Soort toets</th><th>Gemiddelde</th><th>Tijd</th><th></th></tr>${klassen.map((k,i)=>`<tr><td>${k.naam}</td><td>${k.leerlingen.length}</td><td>${k.punten}</td><td>${SOORT[k.soort]}</td><td>${gemTekst(k).split(' (')[0]}</td><td>${k.ms?tijd(k.ms):'–'}${k.klaar?' ✔':''}</td><td><button data-v="${i}">${k.klaar?'Bekijken':k.ms?'Verder nakijken':'Start nakijken'}</button></td></tr>`).join('')}</table><div class="rij"><button id="ander">Ander vak (wist deze klassen)</button></div>`);
+ el(`<h1>${vak}</h1><table><tr><th>Klas</th><th>Leerlingen</th><th>Punten</th><th>Soort toets</th><th>Gemiddelde</th><th>Tijd</th><th></th></tr>${klassen.map((k,i)=>`<tr><td>${k.naam}</td><td>${k.leerlingen.length}</td><td>${k.punten}</td><td>${SOORT[k.soort]}</td><td>${gemTekst(k).split(' (')[0]}</td><td>${k.ms?tijd(k.ms):'–'}${k.klaar?' ✔':''}</td><td><button data-v="${i}">${k.klaar?'Bekijken':k.ms?'Verder nakijken':'Start nakijken'}</button>${k.ms||k.klaar?` <button data-nieuw="${i}">Opnieuw nakijken</button>`:''}</td></tr>`).join('')}</table><div class="rij"><button id="ander">Ander vak (wist deze klassen)</button></div>`);
  klik('[data-v]',i=>{K=klassen[i];nr=0;tab='toets';vorig=Date.now();toon()});
+ app.querySelectorAll('[data-nieuw]').forEach(b=>b.onclick=()=>{const k=klassen[b.dataset.nieuw];if(!k.klaar&&!confirm('Je nakijkwerk van deze klas gaat verloren. Opnieuw beginnen met nieuwe leerlingen?'))return;k.leerlingen=maakLeerlingen(k.vak,k.vragen);k.ms=0;k.klaar=false;K=k;nr=0;tab='toets';vorig=Date.now();toon()});
  app.querySelector('#ander').onclick=()=>{vak=null;start()}}
 function toon(){
  const l=K.leerlingen[nr];
